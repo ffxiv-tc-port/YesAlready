@@ -36,6 +36,9 @@ public partial class Configuration() : IPluginConfiguration
     /// <summary>在可自動處理的遊戲視窗標題旁畫徽章；上游預設開，這裡預設關（會改變既有使用者的畫面）。</summary>
     public bool ShowBotherBadges { get; set; } = false;
     public bool HideBadgeWhenBotherEnabled { get; set; } = true;
+
+    /// <summary>「其他選項」頁的說明全部展開；<see langword="false"/>＝平常收成 (?)。只是顯示偏好，不影響任何自動處理。</summary>
+    public bool ShowAllDescriptions { get; set; } = false;
     public TextFolderNode RootFolder { get; private set; } = new TextFolderNode { Name = "/" };
     public TextFolderNode OkRootFolder { get; private set; } = new TextFolderNode { Name = "/" };
     public TextFolderNode ListRootFolder { get; private set; } = new TextFolderNode { Name = "/" };

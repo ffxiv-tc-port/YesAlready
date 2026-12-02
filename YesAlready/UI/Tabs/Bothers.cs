@@ -7,6 +7,7 @@ using ECommons.LanguageHelpers;
 using ECommons.SimpleGui;
 using Dalamud.Bindings.ImGui;
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 
@@ -32,12 +33,13 @@ public static class Bothers
     #region Search
 
     /// <summary>搜尋比對用的英文原文（同時是 loc 鍵）；比對時英文與繁中都看。</summary>
-    internal readonly record struct Entry(string Label, string Desc);
+    /// <param name="AlwaysShow">說明含警示、風險，或是旁邊控制項唯一的標籤 ⇒ 不收合、照舊常駐。</param>
+    internal readonly record struct Entry(string Label, string Desc, bool AlwaysShow = false);
 
     internal static class E
     {
         public static readonly Entry DisableHotkey = new("Disable Hotkey", "While this key is held, the plugin is disabled.");
-        public static readonly Entry ForcedYesHotkey = new("Forced Yes Hotkey", "2. While this key is held, any Yes/No prompt will always default to yes, and all talk dialogue will be skipped. Be careful.");
+        public static readonly Entry ForcedYesHotkey = new("Forced Yes Hotkey", "2. While this key is held, any Yes/No prompt will always default to yes, and all talk dialogue will be skipped. Be careful.", AlwaysShow: true);
         public static readonly Entry SeparateForcedKeys = new("Separate Yes/Talk", "");
         public static readonly Entry ForcedTalkHotkey = new("Forced Talk Hotkey", "");
 
@@ -59,7 +61,7 @@ public static class Bothers
         public static readonly Entry AirShipRedeploy = new("AirShipExplorationResult - Redeploy", "Automatically redeploy submersibles when the AirShipExplorationResult window opens.");
 
         public static readonly Entry ContentsFinderConfirm = new("ContentsFinderConfirm", "Automatically commence duties when ready.");
-        public static readonly Entry ContentsFinderOneTime = new("ContentsFinderOneTimeConfirm", "Automatically commence duties when ready, but only once. Requires Contents Finder Confirm, and disables both after activation.");
+        public static readonly Entry ContentsFinderOneTime = new("ContentsFinderOneTimeConfirm", "Automatically commence duties when ready, but only once. Requires Contents Finder Confirm, and disables both after activation.", AlwaysShow: true);
 
         public static readonly Entry MKSRecord = new("MKSRecord", "Automatically leave the Crystalline Conflict match when the results appear.");
         public static readonly Entry FrontlineRecord = new("FrontlineRecord", "Automatically leave the Frontline match when the results appear.");
@@ -79,18 +81,18 @@ public static class Bothers
         public static readonly Entry SatisfactionSupply = new("SatisfactionSupply", "Automatically turn in any available collectibles for Custom Deliveries.");
         public static readonly Entry GCSupplyReward = new("GrandCompanySupplyReward", "Skip the confirmation when submitting Grand Company expert delivery items.");
         public static readonly Entry JournalResultComplete = new("JournalResultComplete", "Automatically confirm quest reward acceptance when there is nothing to choose.");
-        public static readonly Entry GuildLeveDifficulty = new("GuildLeveDifficulty", "Automatically confirms guild leves upon initiation at the highest difficulty.");
+        public static readonly Entry GuildLeveDifficulty = new("GuildLeveDifficulty", "Automatically confirms guild leves upon initiation at the highest difficulty.", AlwaysShow: true);
         public static readonly Entry DataCentreTravel = new("DataCentreTravelConfirm", "Automatically accept the Data Center travel confirmation.");
         public static readonly Entry MiragePrismRemoveDispel = new("MiragePrismRemoveDispel", "Automatically dispel glamours when using Glamour Dispellers.");
         public static readonly Entry MiragePrismExecuteCast = new("MiragePrismExecuteCast", "Automatically cast glamours when using Glamour Prisms.");
         public static readonly Entry BannerPreviewUpdate = new("BannerPreviewUpdate", "Automatically update portraits.");
 
-        public static readonly Entry TradeAutoConfirm = new("Auto-offer and confirm after the trade partner offers", "Step 1: when the other player has pressed Offer and the trade contents have not changed for the delay set below, press Offer for you (at most once per trade). If the contents change after the other player offered, you press it yourself; while you are typing a quantity or have a menu open, it waits. Step 2: when the other player has confirmed, press OK on the trade confirmation for you. Only acts while timed auto-confirm is running, or the whitelist is on and the partner is on it. While this is on, every trade state change is written to the log (search for [TradeAutoConfirm]).");
-        public static readonly Entry TradeTimed = new("Timed auto-confirm", "Any partner is accepted while it runs. Never saved: reloading the plugin, logging in or logging out always turns it off.");
-        public static readonly Entry TradeWhitelist = new("Trade partner whitelist", "Only partners on this list (name + home world) are auto-confirmed. If the partner cannot be verified, nothing is pressed.");
+        public static readonly Entry TradeAutoConfirm = new("Auto-offer and confirm after the trade partner offers", "Step 1: when the other player has pressed Offer and the trade contents have not changed for the delay set below, press Offer for you (at most once per trade). If the contents change after the other player offered, you press it yourself; while you are typing a quantity or have a menu open, it waits. Step 2: when the other player has confirmed, press OK on the trade confirmation for you. Only acts while timed auto-confirm is running, or the whitelist is on and the partner is on it. While this is on, every trade state change is written to the log (search for [TradeAutoConfirm]).", AlwaysShow: true);
+        public static readonly Entry TradeTimed = new("Timed auto-confirm", "Any partner is accepted while it runs. Never saved: reloading the plugin, logging in or logging out always turns it off.", AlwaysShow: true);
+        public static readonly Entry TradeWhitelist = new("Trade partner whitelist", "Only partners on this list (name + home world) are auto-confirmed. If the partner cannot be verified, nothing is pressed.", AlwaysShow: true);
 
-        public static readonly Entry ItemInspection = new("ItemInspectionResult", "Eureka/Bozja lockboxes, forgotten fragments, and more. Warning: this does not check if you are maxed on items. Rate limiter (pause after N items).");
-        public static readonly Entry ItemInspectionRate = new("", "Rate limiter (pause after N items, 0 to disable).");
+        public static readonly Entry ItemInspection = new("ItemInspectionResult", "Eureka/Bozja lockboxes, forgotten fragments, and more. Warning: this does not check if you are maxed on items. Rate limiter (pause after N items).", AlwaysShow: true);
+        public static readonly Entry ItemInspectionRate = new("", "Rate limiter (pause after N items, 0 to disable).", AlwaysShow: true);
         public static readonly Entry WKSAnnounceHide = new("WKSAnnounceHide", "Hide Cosmic Exploration announcements.");
         public static readonly Entry WKSRewardHide = new("WKSRewardHide", "Automatically close the Cosmic Exploration rewards window.");
 
@@ -174,6 +176,70 @@ public static class Bothers
 
     #endregion
 
+    #region Descriptions
+
+    // 單項展開只放記憶體、以英文原文當鍵；常駐全展開請用「顯示全部說明」。
+    private static readonly HashSet<string> expandedDescs = new(StringComparer.Ordinal);
+
+    private static void DrawDesc(Entry e) => DrawDesc(e.Desc, e.AlwaysShow);
+
+    /// <summary>畫選項底下的說明：平常在上一個元件同一行收成「(?)」，滑鼠移上看全文、點一下展開。</summary>
+    /// <param name="desc">英文原文（loc 鍵）。</param>
+    /// <param name="alwaysShow">含警示的說明照舊常駐、不收合。</param>
+    /// <remarks>勾「顯示全部說明」或搜尋字命中說明本身時，畫法與收合功能加入前完全相同。</remarks>
+    private static void DrawDesc(string desc, bool alwaysShow = false)
+    {
+        if (desc.Length == 0) return;
+        var text = desc.Loc();
+        if (alwaysShow || C.ShowAllDescriptions || (filter.Length > 0 && HitLoc(desc)))
+        {
+            ImGuiX.IndentedTextColored(text);
+            return;
+        }
+
+        var open = expandedDescs.Contains(desc);
+        ImGui.SameLine();
+        ImGui.TextDisabled("(?)");
+        if (ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))
+        {
+            if (!open) DescTooltip(text);
+            ImGui.SetMouseCursor(ImGuiMouseCursor.Hand);
+        }
+        if (ImGui.IsItemClicked())
+        {
+            if (open) expandedDescs.Remove(desc);
+            else expandedDescs.Add(desc);
+            open = !open;
+        }
+        if (open)
+            ImGuiX.IndentedTextColored(text);
+    }
+
+    /// <summary>有寬度上限的說明 tooltip；停用區段裡也要全亮，所以先把 Alpha 推回 1。</summary>
+    private static void DescTooltip(string text)
+    {
+        ImGui.PushStyleVar(ImGuiStyleVar.Alpha, 1f);
+        ImGui.BeginTooltip();
+        ImGui.PushTextWrapPos(ImGui.GetFontSize() * 420f / 16f);
+        ImGui.TextUnformatted(text);
+        ImGui.PopTextWrapPos();
+        ImGui.EndTooltip();
+        ImGui.PopStyleVar();
+    }
+
+    private static void DrawShowAllToggle()
+    {
+        ImGui.SameLine();
+        var showAll = C.ShowAllDescriptions;
+        if (ImGui.Checkbox("Show all descriptions".Loc(), ref showAll))
+        {
+            C.ShowAllDescriptions = showAll;
+            C.Save();
+        }
+    }
+
+    #endregion
+
     #region Linked toggles
 
     // 分頁與視窗徽章共用的連動規則：兩邊都只透過這幾支改值，存檔由呼叫端負責。
@@ -216,6 +282,7 @@ public static class Bothers
         using var idScope = ImRaii.PushId($"BothersOptions");
 
         DrawFilterInput();
+        DrawShowAllToggle();
         anyHeaderShown = false;
         bool all;
 
@@ -239,7 +306,7 @@ public static class Bothers
                 C.Save();
             }
 
-            ImGuiX.IndentedTextColored(E.DisableHotkey.Desc.Loc());
+            DrawDesc(E.DisableHotkey);
 
             // 2. Forced Yes Hotkey
             if (!hotkeyValues.Contains(C.ForcedYesKey))
@@ -276,7 +343,7 @@ public static class Bothers
                 }
             }
 
-            ImGuiX.IndentedTextColored(E.ForcedYesHotkey.Desc.Loc());
+            DrawDesc(E.ForcedYesHotkey);
         }
 
         #endregion
@@ -293,7 +360,7 @@ public static class Bothers
                     C.DesynthDialogEnabled = desynthDialog;
                     C.Save();
                 }
-                ImGuiX.IndentedTextColored(E.SalvageDialog.Desc.Loc());
+                DrawDesc(E.SalvageDialog);
 
                 // 4. SalvageDialog (Bulk)
                 if (C.DesynthDialogEnabled)
@@ -305,7 +372,7 @@ public static class Bothers
                         C.DesynthBulkDialogEnabled = desynthBulkDialog;
                         C.Save();
                     }
-                    ImGuiX.IndentedTextColored(E.DesynthBulk.Desc.Loc());
+                    DrawDesc(E.DesynthBulk);
                 }
             }
 
@@ -318,7 +385,7 @@ public static class Bothers
                     C.DesynthesisResults = desynthResultsDialog;
                     C.Save();
                 }
-                ImGuiX.IndentedTextColored(E.SalvageResults.Desc.Loc());
+                DrawDesc(E.SalvageResults);
             }
 
             if (Show(all, E.PurifyResult))
@@ -329,7 +396,7 @@ public static class Bothers
                     C.AetherialReductionResults = purifyResultsDialog;
                     C.Save();
                 }
-                ImGuiX.IndentedTextColored(E.PurifyResult.Desc.Loc());
+                DrawDesc(E.PurifyResult);
             }
 
             if (Show(all, E.PurifyAutomatic))
@@ -340,7 +407,7 @@ public static class Bothers
                     C.AetherialReductionAutomatic = purifyAutomatic;
                     C.Save();
                 }
-                ImGuiX.IndentedTextColored(E.PurifyAutomatic.Desc.Loc());
+                DrawDesc(E.PurifyAutomatic);
             }
         }
 
@@ -357,7 +424,7 @@ public static class Bothers
                     C.MaterialAttachDialogEnabled = meld;
                     C.Save();
                 }
-                ImGuiX.IndentedTextColored(E.MateriaAttach.Desc.Loc());
+                DrawDesc(E.MateriaAttach);
             }
 
             if (Show(all, E.Materialize))
@@ -368,7 +435,7 @@ public static class Bothers
                     C.MaterializeDialogEnabled = materialize;
                     C.Save();
                 }
-                ImGuiX.IndentedTextColored(E.Materialize.Desc.Loc());
+                DrawDesc(E.Materialize);
             }
 
             if (Show(all, E.MateriaRetrieve))
@@ -379,7 +446,7 @@ public static class Bothers
                     C.MateriaRetrieveDialogEnabled = materiaRetrieve;
                     C.Save();
                 }
-                ImGuiX.IndentedTextColored(E.MateriaRetrieve.Desc.Loc());
+                DrawDesc(E.MateriaRetrieve);
             }
         }
 
@@ -396,7 +463,7 @@ public static class Bothers
                     C.RetainerTaskAskEnabled = retainerTaskAsk;
                     C.Save();
                 }
-                ImGuiX.IndentedTextColored(E.RetainerTaskAsk.Desc.Loc());
+                DrawDesc(E.RetainerTaskAsk);
             }
 
             if (Show(all, E.RetainerTaskResult))
@@ -407,7 +474,7 @@ public static class Bothers
                     C.RetainerTaskResultEnabled = retainerTaskResult;
                     C.Save();
                 }
-                ImGuiX.IndentedTextColored(E.RetainerTaskResult.Desc.Loc());
+                DrawDesc(E.RetainerTaskResult);
             }
 
             if (Show(all, E.RetainerTransferList))
@@ -418,7 +485,7 @@ public static class Bothers
                     C.RetainerTransferListConfirm = retainerListDialog;
                     C.Save();
                 }
-                ImGuiX.IndentedTextColored(E.RetainerTransferList.Desc.Loc());
+                DrawDesc(E.RetainerTransferList);
             }
 
             if (Show(all, E.RetainerTransferProgress))
@@ -429,7 +496,7 @@ public static class Bothers
                     C.RetainerTransferProgressConfirm = retainerProgressDialog;
                     C.Save();
                 }
-                ImGuiX.IndentedTextColored(E.RetainerTransferProgress.Desc.Loc());
+                DrawDesc(E.RetainerTransferProgress);
             }
 
             if (Show(all, E.AirShipFinalize))
@@ -440,7 +507,7 @@ public static class Bothers
                     SetAirShipFinalize(finalize);
                     C.Save();
                 }
-                ImGuiX.IndentedTextColored(E.AirShipFinalize.Desc.Loc());
+                DrawDesc(E.AirShipFinalize);
             }
 
             if (Show(all, E.AirShipRedeploy))
@@ -451,7 +518,7 @@ public static class Bothers
                     SetAirShipRedeploy(redeploy);
                     C.Save();
                 }
-                ImGuiX.IndentedTextColored(E.AirShipRedeploy.Desc.Loc());
+                DrawDesc(E.AirShipRedeploy);
             }
         }
 
@@ -468,7 +535,7 @@ public static class Bothers
                     SetContentsFinderConfirm(contentsFinderConfirm);
                     C.Save();
                 }
-                ImGuiX.IndentedTextColored(E.ContentsFinderConfirm.Desc.Loc());
+                DrawDesc(E.ContentsFinderConfirm);
             }
 
             if (Show(all, E.ContentsFinderOneTime))
@@ -479,7 +546,7 @@ public static class Bothers
                     SetContentsFinderOneTime(contentsFinderOneTimeConfirm);
                     C.Save();
                 }
-                ImGuiX.IndentedTextColored(E.ContentsFinderOneTime.Desc.Loc());
+                DrawDesc(E.ContentsFinderOneTime);
             }
 
             //var dutyDifficulty = C.DifficultySelectYesNoEnabled;
@@ -514,7 +581,7 @@ public static class Bothers
                     C.MKSRecordQuit = ccquit;
                     C.Save();
                 }
-                ImGuiX.IndentedTextColored(E.MKSRecord.Desc.Loc());
+                DrawDesc(E.MKSRecord);
             }
 
             if (Show(all, E.FrontlineRecord))
@@ -525,7 +592,7 @@ public static class Bothers
                     C.FrontlineRecordQuit = flquit;
                     C.Save();
                 }
-                ImGuiX.IndentedTextColored(E.FrontlineRecord.Desc.Loc());
+                DrawDesc(E.FrontlineRecord);
             }
         }
 
@@ -542,7 +609,7 @@ public static class Bothers
                     C.LotteryWeeklyInput = lotto;
                     C.Save();
                 }
-                ImGuiX.IndentedTextColored(E.LotteryWeekly.Desc.Loc());
+                DrawDesc(E.LotteryWeekly);
 
                 if (C.LotteryWeeklyInput)
                 {
@@ -584,7 +651,7 @@ public static class Bothers
                     C.KupoOfFortune = kupo;
                     C.Save();
                 }
-                ImGuiX.IndentedTextColored(E.HWDLottery.Desc.Loc());
+                DrawDesc(E.HWDLottery);
             }
 
             if (Show(all, E.LovmResult))
@@ -595,7 +662,7 @@ public static class Bothers
                     C.LordOfVerminionQuit = lovQuit;
                     C.Save();
                 }
-                ImGuiX.IndentedTextColored(E.LovmResult.Desc.Loc());
+                DrawDesc(E.LovmResult);
             }
 
             if (Show(all, E.FGSEnter))
@@ -606,7 +673,7 @@ public static class Bothers
                     C.FallGuysRegisterConfirm = fgsEnter;
                     C.Save();
                 }
-                ImGuiX.IndentedTextColored(E.FGSEnter.Desc.Loc());
+                DrawDesc(E.FGSEnter);
             }
 
             if (Show(all, E.FGSExit))
@@ -617,7 +684,7 @@ public static class Bothers
                     C.FallGuysExitConfirm = fgsExit;
                     C.Save();
                 }
-                ImGuiX.IndentedTextColored(E.FGSExit.Desc.Loc());
+                DrawDesc(E.FGSExit);
             }
 
             if (Show(all, E.FashionCheck))
@@ -628,7 +695,7 @@ public static class Bothers
                     C.FashionCheckQuit = fashionQuit;
                     C.Save();
                 }
-                ImGuiX.IndentedTextColored(E.FashionCheck.Desc.Loc());
+                DrawDesc(E.FashionCheck);
             }
 
             if (Show(all, E.RaceChocobo))
@@ -639,7 +706,7 @@ public static class Bothers
                     C.ChocoboRacingQuit = chocoboQuit;
                     C.Save();
                 }
-                ImGuiX.IndentedTextColored(E.RaceChocobo.Desc.Loc());
+                DrawDesc(E.RaceChocobo);
             }
 
             if (Show(all, E.ShopCard))
@@ -650,7 +717,7 @@ public static class Bothers
                     C.ShopCardDialog = shopCard;
                     C.Save();
                 }
-                ImGuiX.IndentedTextColored(E.ShopCard.Desc.Loc());
+                DrawDesc(E.ShopCard);
             }
         }
 
@@ -667,7 +734,7 @@ public static class Bothers
                     C.InclusionShopRememberEnabled = inclusionShopRemember;
                     C.Save();
                 }
-                ImGuiX.IndentedTextColored(E.InclusionShopRemember.Desc.Loc());
+                DrawDesc(E.InclusionShopRemember);
             }
 
             if (Show(all, E.ShopExchangeItem))
@@ -678,7 +745,7 @@ public static class Bothers
                     C.ShopExchangeItemDialogEnabled = shopItemExchange;
                     C.Save();
                 }
-                ImGuiX.IndentedTextColored(E.ShopExchangeItem.Desc.Loc());
+                DrawDesc(E.ShopExchangeItem);
             }
         }
         #endregion
@@ -694,7 +761,7 @@ public static class Bothers
                     C.CustomDeliveries = deliveries;
                     C.Save();
                 }
-                ImGuiX.IndentedTextColored(E.SatisfactionSupply.Desc.Loc());
+                DrawDesc(E.SatisfactionSupply);
             }
 
             if (Show(all, E.GCSupplyReward))
@@ -705,7 +772,7 @@ public static class Bothers
                     C.GrandCompanySupplyReward = grandCompanySupplyReward;
                     C.Save();
                 }
-                ImGuiX.IndentedTextColored(E.GCSupplyReward.Desc.Loc());
+                DrawDesc(E.GCSupplyReward);
             }
 
             if (Show(all, E.JournalResultComplete))
@@ -716,7 +783,7 @@ public static class Bothers
                     C.JournalResultCompleteEnabled = journalResultComplete;
                     C.Save();
                 }
-                ImGuiX.IndentedTextColored(E.JournalResultComplete.Desc.Loc());
+                DrawDesc(E.JournalResultComplete);
             }
 
             if (Show(all, E.GuildLeveDifficulty))
@@ -727,7 +794,7 @@ public static class Bothers
                     C.GuildLeveDifficultyConfirm = guildLeveDifficulty;
                     C.Save();
                 }
-                ImGuiX.IndentedTextColored(E.GuildLeveDifficulty.Desc.Loc());
+                DrawDesc(E.GuildLeveDifficulty);
             }
 
             if (Show(all, E.DataCentreTravel))
@@ -738,7 +805,7 @@ public static class Bothers
                     C.DataCentreTravelConfirmEnabled = dkt;
                     C.Save();
                 }
-                ImGuiX.IndentedTextColored(E.DataCentreTravel.Desc.Loc());
+                DrawDesc(E.DataCentreTravel);
             }
 
             if (Show(all, E.MiragePrismRemoveDispel))
@@ -749,7 +816,7 @@ public static class Bothers
                     C.MiragePrismRemoveDispel = mpr;
                     C.Save();
                 }
-                ImGuiX.IndentedTextColored(E.MiragePrismRemoveDispel.Desc.Loc());
+                DrawDesc(E.MiragePrismRemoveDispel);
             }
 
             if (Show(all, E.MiragePrismExecuteCast))
@@ -760,7 +827,7 @@ public static class Bothers
                     C.MiragePrismExecuteCast = mpe;
                     C.Save();
                 }
-                ImGuiX.IndentedTextColored(E.MiragePrismExecuteCast.Desc.Loc());
+                DrawDesc(E.MiragePrismExecuteCast);
             }
 
             if (Show(all, E.BannerPreviewUpdate))
@@ -771,7 +838,7 @@ public static class Bothers
                     C.BannerPreviewUpdate = bpu;
                     C.Save();
                 }
-                ImGuiX.IndentedTextColored(E.BannerPreviewUpdate.Desc.Loc());
+                DrawDesc(E.BannerPreviewUpdate);
             }
         }
 
@@ -796,7 +863,7 @@ public static class Bothers
                     C.ItemInspectionResultEnabled = itemInspection;
                     C.Save();
                 }
-                ImGuiX.IndentedTextColored(E.ItemInspection.Desc.Loc());
+                DrawDesc(E.ItemInspection);
 
                 if (itemInspection)
                 {
@@ -808,7 +875,7 @@ public static class Bothers
                         C.Save();
                     }
                     ImGui.Unindent();
-                    ImGuiX.IndentedTextColored(E.ItemInspectionRate.Desc.Loc());
+                    DrawDesc(E.ItemInspectionRate);
                 }
             }
 
@@ -820,7 +887,7 @@ public static class Bothers
                     C.WKSAnnounceHide = wksAnnounceHide;
                     C.Save();
                 }
-                ImGuiX.IndentedTextColored(E.WKSAnnounceHide.Desc.Loc());
+                DrawDesc(E.WKSAnnounceHide);
             }
 
             if (Show(all, E.WKSRewardHide))
@@ -831,7 +898,7 @@ public static class Bothers
                     C.WKSRewardClose = wksRewardClose;
                     C.Save();
                 }
-                ImGuiX.IndentedTextColored(E.WKSRewardHide.Desc.Loc());
+                DrawDesc(E.WKSRewardHide);
             }
         }
         #endregion
@@ -852,7 +919,7 @@ public static class Bothers
             C.TradeAutoConfirm = enabled;
             C.Save();
         }
-        ImGuiX.IndentedTextColored(E.TradeAutoConfirm.Desc.Loc());
+        DrawDesc(E.TradeAutoConfirm);
         if (!C.TradeAutoConfirm) return;
 
         using var indent = ImRaii.PushIndent();
@@ -863,7 +930,7 @@ public static class Bothers
             C.TradeAutoConfirmPress = press;
             C.Save();
         }
-        ImGuiX.IndentedTextColored("Off = log mode: nothing is pressed, the log only says it would have.".Loc());
+        DrawDesc("Off = log mode: nothing is pressed, the log only says it would have.", alwaysShow: true);
 
         var settleMs = C.TradeOfferSettleMs;
         ImGui.SetNextItemWidth(200);
@@ -872,7 +939,7 @@ public static class Bothers
             C.TradeOfferSettleMs = Math.Clamp(settleMs, 0, TradeConfirmRules.MaxOfferSettleMs);
             C.Save();
         }
-        ImGuiX.IndentedTextColored("How long the other player's offer and the trade contents must stay unchanged before Offer is pressed for you.".Loc());
+        DrawDesc("How long the other player's offer and the trade contents must stay unchanged before Offer is pressed for you.");
 
         ImGui.Spacing();
         ImGui.TextUnformatted(E.TradeTimed.Label.Loc());
@@ -894,7 +961,7 @@ public static class Bothers
             if (ImGui.Button("Stop".Loc() + "##TradeTimedStop"))
                 Features.TradeAutoConfirm.StopTimed("設定頁關閉");
         }
-        ImGuiX.IndentedTextColored(E.TradeTimed.Desc.Loc());
+        DrawDesc(E.TradeTimed);
 
         ImGui.Spacing();
         var whitelist = C.TradeWhitelistEnabled;
@@ -903,7 +970,7 @@ public static class Bothers
             C.TradeWhitelistEnabled = whitelist;
             C.Save();
         }
-        ImGuiX.IndentedTextColored(E.TradeWhitelist.Desc.Loc());
+        DrawDesc(E.TradeWhitelist);
         if (ImGui.Button("Add current trade partner / targeted player".Loc() + "##TradeWhitelistAdd"))
             Features.TradeAutoConfirm.AddCandidate();
 
@@ -925,6 +992,6 @@ public static class Bothers
         }
 
         ImGui.Spacing();
-        ImGuiX.IndentedTextColored("Your existing Yes/No rules (such as a zone rule for the trade confirmation) keep working as before. Materia and high-quality item warnings are never pressed. Yields while AutoRetainer or Lifestream is busy. Do not use together with Splatoon's DenyAllTrades script.".Loc());
+        DrawDesc("Your existing Yes/No rules (such as a zone rule for the trade confirmation) keep working as before. Materia and high-quality item warnings are never pressed. Yields while AutoRetainer or Lifestream is busy. Do not use together with Splatoon's DenyAllTrades script.", alwaysShow: true);
     }
 }
