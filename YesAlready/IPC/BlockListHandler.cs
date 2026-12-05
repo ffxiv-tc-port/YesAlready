@@ -66,6 +66,18 @@ public class BlockListHandler : IDisposable
     private readonly Dictionary<string, Entry> tracked = new(StringComparer.Ordinal);
     private long lastSweep;
 
+    /// <summary>被時間逾時移除後這麼久內又出現＝持有者還在跑、會自己補回（約兩個掃描週期，留半個週期給幀抖動）。</summary>
+    private const int SelfRenewWindowMs = SweepIntervalMs * 5 / 2;
+
+    /// <summary>剛被時間逾時移除的名字 → 移除時刻；只在主執行緒的掃描裡讀寫。</summary>
+    private readonly Dictionary<string, long> timedOutAt = new(StringComparer.Ordinal);
+
+    /// <summary>
+    /// 認定為自補型的名字：不再做時間逾時，存活檢查照舊（持有者不在了照樣移除，並清掉這個標記）。
+    /// </summary>
+    /// <remarks>🔴 只收存活檢查對得上的名字：對不上的話持有者卸載後就沒有任何一道清得掉它。</remarks>
+    private readonly HashSet<string> selfRenewing = new(StringComparer.Ordinal);
+
     /// <summary>存活檢查每一輪重用的已載入名稱集合；只在主執行緒的掃描裡用，每輪先清空再填。</summary>
     private readonly HashSet<string> loadedNames = new(StringComparer.Ordinal);
 
@@ -113,7 +125,7 @@ public class BlockListHandler : IDisposable
         {
             var remaining = -1L;
 
-            if (timeout > 0)
+            if (timeout > 0 && !selfRenewing.Contains(names[i]))
             {
                 // 還沒被掃到的名字（剛加進來、還沒跑過 sweep）就當它從現在開始算。
                 var firstSeen = tracked.TryGetValue(names[i], out var entry) ? entry.FirstSeen : now;
@@ -148,6 +160,8 @@ public class BlockListHandler : IDisposable
         }
 
         tracked.Clear();
+        timedOutAt.Clear();
+        selfRenewing.Clear();
 
         if (names.Length != 0)
             PluginLog.Information($"[BlockList] 已清空阻擋清單（{reason}）：{string.Join("、", names)}。" +
@@ -205,37 +219,60 @@ public class BlockListHandler : IDisposable
 
         foreach (var name in names)
         {
-            if (!tracked.TryGetValue(name, out var entry))
+            var isNew = !tracked.TryGetValue(name, out var entry);
+            if (isNew)
                 tracked[name] = entry = new Entry { FirstSeen = now };
 
             if (loaded != null)
             {
                 if (loaded.Contains(name))
                 {
-                    entry.OwnerSeenLoaded = true;
+                    entry!.OwnerSeenLoaded = true;
                 }
-                else if (entry.OwnerSeenLoaded)
+                else if (entry!.OwnerSeenLoaded)
                 {
                     RemoveExpired(name, "持有它的插件已經不在載入中（被停用、被卸載，或崩潰後被 Dalamud 卸掉）");
+                    selfRenewing.Remove(name);
                     continue;
                 }
             }
 
-            if (timeout > 0 && now - entry.FirstSeen >= timeout)
-                RemoveExpired(name, $"已經連續掛了 {(now - entry.FirstSeen) / 60_000} 分鐘，超過設定的逾時上限 {timeout / 60_000} 分鐘");
+            if (isNew && timedOutAt.Remove(name, out var removedAt) && now - removedAt <= SelfRenewWindowMs
+                && entry!.OwnerSeenLoaded && selfRenewing.Add(name))
+                PluginLog.Information($"[BlockList] 「{name}」被時間逾時移除後 {now - removedAt} 毫秒內又掛回來，判定為還在跑、會自己補回的插件；" +
+                                      "之後不再對它做時間逾時（它被停用或卸載時照樣移除）。");
+
+            if (timeout > 0 && now - entry!.FirstSeen >= timeout && !selfRenewing.Contains(name)
+                && RemoveExpired(name, $"已經連續掛了 {(now - entry.FirstSeen) / 60_000} 分鐘，超過設定的逾時上限 {timeout / 60_000} 分鐘"))
+                timedOutAt[name] = now;
         }
+
+        if (timedOutAt.Count != 0)
+            PruneTimedOut(now);
+    }
+
+    private void PruneTimedOut(long now)
+    {
+        List<string>? stale = null;
+        foreach (var (name, at) in timedOutAt)
+            if (now - at > SelfRenewWindowMs)
+                (stale ??= []).Add(name);
+
+        if (stale != null)
+            foreach (var name in stale)
+                timedOutAt.Remove(name);
     }
 
     /// <summary>移除一筆逾期／持有者已不在的登記，並寫一行使用者看得到的診斷。</summary>
-    private void RemoveExpired(string name, string reason)
+    private bool RemoveExpired(string name, string reason)
     {
         try
         {
-            if (!BlockList.Remove(name)) return;
+            if (!BlockList.Remove(name)) return false;
         }
         catch (InvalidOperationException)
         {
-            return;
+            return false;
         }
 
         tracked.Remove(name);
@@ -244,6 +281,7 @@ public class BlockListHandler : IDisposable
         // 也是「哪一個外掛漏放了鎖」的證據。
         PluginLog.Information($"[BlockList] 已自動移除「{name}」的阻擋登記：{reason}。" +
                               "YesAlready 從現在起恢復接手對話框；那個插件若還在跑，它並不知道自己的登記沒了。");
+        return true;
     }
 
     /// <summary>
