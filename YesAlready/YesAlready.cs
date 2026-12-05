@@ -218,6 +218,7 @@ public class YesAlready : IDalamudPlugin
         LoadTerritories();
         LogLegacyZoneEntries();
         ToggleFeatures(true);
+        featuresReady = true;
 
         Svc.PluginInterface.UiBuilder.OpenMainUi += EzConfigGui.Toggle;
     }
@@ -234,6 +235,11 @@ public class YesAlready : IDalamudPlugin
     /// <c>Enable()</c> 反而再掛一組重複的監聽器(同一個 addon 事件被處理兩次)。
     /// </remarks>
     private static readonly List<BaseFeature> FeatureInstances = [];
+
+    /// <summary>建構子跑完 <see cref="ToggleFeatures"/> 才為真、之後清單不再變動；IPC 比功能實例早註冊，為假時 bother IPC 擲例外、不列舉清單。</summary>
+    private static volatile bool featuresReady;
+
+    internal static bool FeaturesReady => featuresReady;
 
     public static void ToggleFeatures(bool enable)
     {

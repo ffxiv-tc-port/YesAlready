@@ -143,7 +143,7 @@ public class YesAlreadyIPC
     /// 三者都要放行才回 <see langword="true"/>。暫停期間回 <see langword="false"/> 是既有契約，刻意保留。
     /// </para>
     /// </remarks>
-    [EzIPC] public bool IsBotherEnabled(string name) => FindFeature(name) is { } feature && BotherPauses.EffectiveEnabled(feature);
+    [EzIPC] public bool IsBotherEnabled(string name) => FindReadyFeature(name) is { } feature && BotherPauses.EffectiveEnabled(feature);
 
     /// <remarks>
     /// 走 <see cref="BaseFeature.TrySetEnabled"/> 而不是直接 <c>Enable()</c>:對已經啟用的
@@ -160,7 +160,7 @@ public class YesAlreadyIPC
     [EzIPC]
     public void SetBotherEnabled(string name, bool state)
     {
-        if (FindFeature(name) is not { } feature) return;
+        if (FindReadyFeature(name) is not { } feature) return;
         BotherPauses.RequestSetEnabled(feature.Key, state);
     }
 
@@ -189,16 +189,22 @@ public class YesAlreadyIPC
     /// 與 <see cref="PausePlugin"/> 同一套時間政策，<b>夾到時 log 看得見</b>。
     /// </para>
     /// </remarks>
-    /// <returns><see langword="false"/>＝找不到這個名稱，或它本來就沒啟用（＝什麼都沒做）。</returns>
+    /// <returns><see langword="false"/>＝找不到這個名稱，或它本來就沒啟用（＝什麼都沒做）；載入中擲 <see cref="InvalidOperationException"/>。</returns>
     [EzIPC]
     public bool PauseBother(string name, int milliseconds)
     {
-        if (FindFeature(name) is not { } feature || !BotherPauses.EnabledIgnoringPause(feature))
+        if (FindReadyFeature(name) is not { } feature || !BotherPauses.EnabledIgnoringPause(feature))
             return false;
 
         BotherPauses.Pause(feature.Key, milliseconds);
         return true;
     }
+
+    /// <summary>🔴 載入中擲例外、不回 false：消費端把 false 當成「它不會按」照按，擲例外才會判成問不到而不按。</summary>
+    private static BaseFeature? FindReadyFeature(string name)
+        => FeaturesReady
+            ? FindFeature(name)
+            : throw new InvalidOperationException("YesAlready 的功能還在載入中，這次的 bother 查詢／暫停沒有生效。");
 
     #endregion
 }
