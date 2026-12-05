@@ -445,7 +445,7 @@ public class YesAlready : IDalamudPlugin
             return;
         }
 
-        Configuration.CreateNode<OkEntryNode>(C.RootFolder, createFolder);
+        Configuration.CreateNode<OkEntryNode>(C.OkRootFolder, createFolder);
         C.Save();
 
         Svc.Chat.PrintPluginMessage("Added a new text entry.".Loc());

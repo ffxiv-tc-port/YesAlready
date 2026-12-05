@@ -383,10 +383,16 @@ internal class MainWindow : Window
                         Configuration.CreateNode<TextEntryNode>(C.RootFolder, createFolder, zoneRestricted ? CurrentZone.TextForNewEntry() : null, !selectNo);
                         C.Save();
                     }
-                    else if (root == OkRootFolder || root == NumericsRootFolder)
+                    else if (root == OkRootFolder)
                     {
                         var createFolder = ImGui.GetIO().KeyShift;
                         Configuration.CreateNode<OkEntryNode>(folderNode, createFolder);
+                        C.Save();
+                    }
+                    else if (root == NumericsRootFolder)
+                    {
+                        var createFolder = ImGui.GetIO().KeyShift;
+                        Configuration.CreateNode<NumericsEntryNode>(folderNode, createFolder);
                         C.Save();
                     }
                     else if (root == ListRootFolder)
