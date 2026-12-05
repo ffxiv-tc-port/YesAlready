@@ -52,18 +52,9 @@ public class YesAlready : IDalamudPlugin
     {
         var owners = new List<string>(SuppressionLeases.Owners);
 
-        // ⚠️ 阻擋清單是 GetOrCreateData 出來的<b>跨外掛共用</b> HashSet：別的外掛隨時可能在
-        // 我們列舉它的當下增刪，而這支是<b>每幀</b>（DTR）被叫到的。真的撞上時
-        // InvalidOperationException 會從 EzDtr 的 Framework.Update 處理常式冒出去，
-        // 讓本外掛排在它後面的所有 Framework.Update 處理常式那個 tick 全部不被呼叫。
-        // 這裡只是要組一行給人看的字，撞到就少列幾個名字，不值得把整個 tick 賠進去。
-        try
-        {
-            owners.AddRange(Service.BlockListHandler.BlockList);
-        }
-        catch (InvalidOperationException)
-        {
-        }
+        // 阻擋清單是跨插件共用的 HashSet：走 SnapshotNames（並行變動時回空、不擲），撞到就少列幾個名字。
+        if (Service.BlockListHandler is { } handler)
+            owners.AddRange(handler.SnapshotNames());
 
         return owners.Count == 0 ? null : string.Join("、", owners.Distinct(StringComparer.Ordinal));
     }

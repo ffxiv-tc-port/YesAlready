@@ -108,10 +108,12 @@ public class Watcher : IDisposable
             // 把整份 log 洗掉，而連續的內容幾乎都一模一樣。
             // 只在內容跟上一次不同、或距離上一次超過 CallbackLogResetMs 毫秒時才印。
             // LastSeenListIndex 照樣每次更新。
-            if (IsVerboseRecorded())
+            // hook 內的原生讀取：try/catch 攔不到存取違規，沒有參數陣列或零參數的 callback 不讀。
+            if (IsVerboseRecorded() && atkValues != null)
                 LogCallback(atkUnitBase, valueCount, atkValues);
 
-            LastSeenListIndex = atkValues[0].Int;
+            if (valueCount > 0 && atkValues != null)
+                LastSeenListIndex = atkValues[0].Int;
         }
         catch (Exception ex)
         {

@@ -148,7 +148,8 @@ public sealed class BotherBadges : IDisposable
     {
         var missing = members.Where(m => m.Address == 0).Select(m => m.Name).ToArray();
         if (missing.Length == 0) return true;
-        PluginLog.Debug($"[BotherBadges] {purpose}需要的遊戲函式沒解到位址（{string.Join("、", missing)}），{fallback}。");
+        // 結果有快取，每個用途只會寫一次；改版後徽章消失時這是唯一線索。
+        PluginLog.Information($"[BotherBadges] {purpose}需要的遊戲函式沒解到位址（{string.Join("、", missing)}），{fallback}。");
         return false;
     }
 
