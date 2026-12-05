@@ -161,7 +161,7 @@ public class YesAlreadyIPC
     public void SetBotherEnabled(string name, bool state)
     {
         if (FindReadyFeature(name) is not { } feature) return;
-        BotherPauses.RequestSetEnabled(feature.Key, state);
+        BotherPauses.RequestSetEnabled(feature.Key, state, BotherPauses.EnabledIgnoringPause(feature));
     }
 
     /// <summary>暫停 YesAlready 指定的毫秒數。</summary>

@@ -67,8 +67,20 @@ internal static class BotherPauses
     /// </remarks>
     private static readonly ConcurrentDictionary<string, bool> PendingStates = new(StringComparer.Ordinal);
 
-    /// <summary>目前有沒有任何暫停或未套用的請求（給 UI 判斷要不要組字串用）。</summary>
-    public static bool Any => anyPauses || !PendingStates.IsEmpty;
+    /// <summary>被 <c>SetBotherEnabled(false)</c> 實際停用的功能鍵（只給診斷顯示；只在 <see cref="Drain"/> 寫）。</summary>
+    private static readonly ConcurrentDictionary<string, byte> DisabledByIpc = new(StringComparer.Ordinal);
+
+    /// <summary>目前有沒有任何暫停、未套用的請求或被其他插件關掉的功能（給 UI 判斷要不要組字串用）。</summary>
+    public static bool Any => anyPauses || !PendingStates.IsEmpty || !DisabledByIpc.IsEmpty;
+
+    /// <summary>有沒有被其他插件關掉的功能（不配置）。</summary>
+    public static bool AnyDisabledByOthers => !DisabledByIpc.IsEmpty;
+
+    /// <summary>被其他插件關掉、現在仍停用中的功能鍵（會配置，只給 UI／tooltip）。</summary>
+    public static string[] DisabledByOthers()
+        => DisabledByIpc.IsEmpty || !FeaturesReady
+            ? []
+            : [.. DisabledByIpc.Keys.Where(k => FindFeature(k) is { Enabled: false }).Order(StringComparer.Ordinal)];
 
     #region 暫停
 
@@ -194,10 +206,13 @@ internal static class BotherPauses
     /// 記下一筆 <c>SetBotherEnabled</c> 請求；真正的切換由 <see cref="Drain"/> 在 framework
     /// 執行緒上做。<paramref name="state"/> 為 <see langword="true"/> 時順便解除暫停。
     /// </summary>
-    public static void RequestSetEnabled(string key, bool state)
+    /// <param name="wasEnabled">請求前的有效啟用狀態；從開到關才寫 log（Lua 巨集可能每幀重複呼叫）。</param>
+    public static void RequestSetEnabled(string key, bool state, bool wasEnabled)
     {
         if (state) Clear(key);
         PendingStates[key] = state;
+        if (wasEnabled && !state)
+            PluginLog.Information($"[BotherEnabled] 收到其他插件的停用請求（SetBotherEnabled）：「{key}」，直到它重新開啟或 YesAlready 重新載入前都不會自動動作。");
     }
 
     /// <summary>
@@ -254,6 +269,7 @@ internal static class BotherPauses
         }
 
         PendingStates.Clear();
+        DisabledByIpc.Clear();
 
         string[] keys;
         lock (Gate)
@@ -286,7 +302,19 @@ internal static class BotherPauses
         {
             if (!PendingStates.TryGetValue(key, out var state)) continue;
 
-            FindFeature(key)?.TrySetEnabled(state);
+            if (FindFeature(key) is { } feature)
+            {
+                var changed = feature.TrySetEnabled(state);
+                if (!state && changed)
+                {
+                    DisabledByIpc[key] = 0;
+                    PluginLog.Information($"[BotherEnabled] 「{key}」已被其他插件停用。");
+                }
+                else if (state && (DisabledByIpc.TryRemove(key, out _) || changed))
+                {
+                    PluginLog.Information($"[BotherEnabled] 「{key}」已被其他插件重新啟用。");
+                }
+            }
             PendingStates.TryRemove(new KeyValuePair<string, bool>(key, state));
         }
     }

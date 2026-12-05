@@ -84,6 +84,7 @@ public class YesAlready : IDalamudPlugin
         var leaseLabel = "Suppression lease".Loc();
         var blockListLabel = "Block list".Loc();
         var botherLabel = "Bother paused".Loc();
+        var disabledLabel = "Turned off by another plugin (until it turns it back on or YesAlready reloads)".Loc();
 
         foreach (var (owner, remaining) in SuppressionLeases.Snapshot())
             lines.Add($"{owner} — {leaseLabel}, {DescribeRemaining(remaining)}");
@@ -92,6 +93,9 @@ public class YesAlready : IDalamudPlugin
         // 這裡看得見 —— 沒有這幾行的話「某扇窗突然不自動按了」在 UI 上完全查不到原因。
         foreach (var (key, remaining) in BotherPauses.Snapshot())
             lines.Add($"{key} — {botherLabel}, {DescribeRemaining(remaining)}");
+
+        foreach (var key in BotherPauses.DisabledByOthers())
+            lines.Add($"{key} — {disabledLabel}");
 
         // 卸載途中（ECommonsMain.Dispose 已經把 singleton 設回 null）DTR 還可能被畫一次。
         if (Service.BlockListHandler is { } handler)

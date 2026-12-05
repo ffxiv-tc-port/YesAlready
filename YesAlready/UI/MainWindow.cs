@@ -86,6 +86,10 @@ internal class MainWindow : Window
             }
         }
 
+        // 被其他插件關掉的功能不會讓整個插件變成「被壓著」，不列在這裡就只剩 DTR 提示看得到。
+        if (BotherPauses.AnyDisabledByOthers && BotherPauses.DisabledByOthers() is { Length: > 0 } disabledByOthers)
+            ECommons.ImGuiMethods.ImGuiEx.TextWrapped(ImGuiColors.DalamudOrange, "These features were turned off by another plugin and will not act: ??".Loc(string.Join("、", disabledByOthers)));
+
         var enabled = C.Enabled;
         if (ImGui.Checkbox("Enabled".Loc(), ref enabled))
         {
