@@ -93,7 +93,6 @@ public static class Bothers
 
         public static readonly Entry ItemInspection = new("ItemInspectionResult", "Eureka/Bozja lockboxes, forgotten fragments, and more. Warning: this does not check if you are maxed on items. Rate limiter (pause after N items).", AlwaysShow: true);
         public static readonly Entry ItemInspectionRate = new("", "Rate limiter (pause after N items, 0 to disable).", AlwaysShow: true);
-        public static readonly Entry WKSAnnounceHide = new("WKSAnnounceHide", "Hide Cosmic Exploration announcements.");
         public static readonly Entry WKSRewardHide = new("WKSRewardHide", "Automatically close the Cosmic Exploration rewards window.");
 
         // 欄位初始化依文字順序執行 ⇒ 分類陣列必須寫在所有 Entry 之後。
@@ -107,7 +106,8 @@ public static class Bothers
         public static readonly Entry[] Shops = [InclusionShopRemember, ShopExchangeItem];
         public static readonly Entry[] Other = [SatisfactionSupply, GCSupplyReward, JournalResultComplete, GuildLeveDifficulty, DataCentreTravel, MiragePrismRemoveDispel, MiragePrismExecuteCast, BannerPreviewUpdate];
         public static readonly Entry[] Trade = [TradeAutoConfirm, TradeTimed, TradeWhitelist];
-        public static readonly Entry[] Forays = [ItemInspection, ItemInspectionRate, WKSAnnounceHide, WKSRewardHide];
+        // 刻意不列「隱藏宇宙探索公告」：對應功能整檔停用中，勾了沒有作用；設定成員 WKSAnnounceHide 保留（設定檔格式）。
+        public static readonly Entry[] Forays = [ItemInspection, ItemInspectionRate, WKSRewardHide];
     }
 
     // 輸入框直接讀寫固定位元組緩衝，內容沒變的幀不產生新字串。
@@ -877,17 +877,6 @@ public static class Bothers
                     ImGui.Unindent();
                     DrawDesc(E.ItemInspectionRate);
                 }
-            }
-
-            if (Show(all, E.WKSAnnounceHide))
-            {
-                var wksAnnounceHide = C.WKSAnnounceHide;
-                if (ImGui.Checkbox(E.WKSAnnounceHide.Label.Loc(), ref wksAnnounceHide))
-                {
-                    C.WKSAnnounceHide = wksAnnounceHide;
-                    C.Save();
-                }
-                DrawDesc(E.WKSAnnounceHide);
             }
 
             if (Show(all, E.WKSRewardHide))
