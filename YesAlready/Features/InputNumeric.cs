@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using ValueType = FFXIVClientStructs.FFXIV.Component.GUI.ValueType;
 
 namespace YesAlready.Features;
 
@@ -55,11 +56,32 @@ internal class InputNumeric : TextMatchingFeature
             return;
         }
 
-        var min = minValue->UInt;
-        var max = maxValue->UInt;
+        // 改版後格位錯開時，讀到的不是整數或下限大於上限（Math.Clamp 會擲）：寧可這次不送，也不要送錯的數量。
+        if (!TryReadBound(minValue, out var min) || !TryReadBound(maxValue, out var max) || min > max)
+        {
+            PluginLog.Information($"[{nameof(InputNumeric)}] 數量上下限那兩格不是預期的整數、或下限大於上限（[2] {minValue->Type}、[3] {maxValue->Type}），這次不送 callback");
+            return;
+        }
 
         Log("Selecting ok");
         var value = Math.Clamp(node.IsPercent ? (uint)Math.Ceiling(max * (node.Percentage / 100f)) : (uint)node.Quantity, min, max);
         Callback.Fire(atk, true, (int)value);
+    }
+
+    /// <summary>數量上下限那一格：只收 UInt 與非負的 Int，其餘型別回 <see langword="false"/>。</summary>
+    internal static unsafe bool TryReadBound(AtkValue* v, out uint value)
+    {
+        switch (v->Type)
+        {
+            case ValueType.UInt:
+                value = v->UInt;
+                return true;
+            case ValueType.Int when v->Int >= 0:
+                value = (uint)v->Int;
+                return true;
+            default:
+                value = 0;
+                return false;
+        }
     }
 }
