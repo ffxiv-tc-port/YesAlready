@@ -33,8 +33,6 @@ public class Watcher : IDisposable
     public (int Index, string Text)[] LastSeenListEntries { get; set; } = [];
     public string LastSeenTalkTarget { get; set; } = string.Empty;
     public string LastSeenNumericsText { get; set; } = string.Empty;
-    public DateTime EscapeLastPressed { get; set; } = DateTime.MinValue;
-    public string EscapeTargetName { get; set; } = string.Empty;
     public bool ForcedYesKeyPressed { get; set; }
     public bool ForcedTalkKeyPressed { get; set; }
     public bool DisableKeyPressed { get; set; }
@@ -80,12 +78,6 @@ public class Watcher : IDisposable
 
         // 每次取 Target 都會 new 一個包裝物件，這一幀只取一次、只在這一幀內用。
         var target = Svc.Targets.Target;
-
-        if (Svc.KeyState[VirtualKey.ESCAPE])
-        {
-            EscapeLastPressed = DateTime.Now;
-            EscapeTargetName = target != null ? target.Name.GetText() : string.Empty;
-        }
 
         if (target is { BaseId: var id })
         {

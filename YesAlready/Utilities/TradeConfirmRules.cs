@@ -230,6 +230,7 @@ internal static class TradeConfirmRules
     public static long RemainingMs(long deadlineMs, long nowMs) => TimedActive(deadlineMs, nowMs) ? deadlineMs - nowMs : 0;
 
     /// <summary>剩餘分鐘（無條件進位：剩 10 秒也顯示 1 分，不會在還有效時顯示 0）。</summary>
+    /// <remarks>本 repo 沒有呼叫端；刻意保留：離線探針 yesalready_trade_rules_check 編入本檔並呼叫這一支。</remarks>
     public static int RemainingMinutesCeil(long deadlineMs, long nowMs) => MinutesCeil(RemainingMs(deadlineMs, nowMs));
 
     public static int MinutesCeil(long ms) => ms <= 0 ? 0 : (int)((ms + 59_999) / 60_000);

@@ -204,6 +204,7 @@ public abstract class TextMatchingFeature : AddonFeature
         return false;
     }
 
+    /// <remarks>本 repo 沒有呼叫端；刻意保留：離線探針 middot_fold_check 以反射綁定這一支。</remarks>
     protected int? GetMatchingIndex(string pattern, string text, bool isRegex)
     {
         // 折疊是一對一換字，回傳的位置在原文上一樣成立。
@@ -264,12 +265,6 @@ public abstract class TextMatchingFeature : AddonFeature
             Service.Watcher.LastSeenListTarget = Service.Watcher.LastSeenListTarget = Svc.Targets.Target != null ? Svc.Targets.Target.Name.GetText() ?? string.Empty : string.Empty;
         }
         catch { }
-    }
-
-    protected class LastEntry
-    {
-        public uint TargetDataId { get; set; }
-        public string EntryText { get; set; } = string.Empty;
     }
 
     protected bool CheckRestrictions(ITextNode node)

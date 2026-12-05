@@ -35,7 +35,6 @@ internal class HWDLottery : AddonFeature
                     && AddonPressGuard.TryBeginPress(addonInfo.AddonName, atk))
                 {
                     var eventData = new AtkEvent();
-                    var inputData = stackalloc int[] { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
                     atk->ReceiveEvent(AtkEventType.ButtonClick, 0, &eventData);
                 }
                 break;

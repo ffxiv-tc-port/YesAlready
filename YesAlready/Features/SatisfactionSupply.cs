@@ -192,7 +192,6 @@ internal class SatisfactionSupply : AddonFeature
         if (contextMenu is null || !contextMenu->IsVisible)
         {
             var slot = i - 1;
-            var unk = 44 * i + (i - 1);
 
             // 這一發是「在 Request 上開出該格的選單」，Request 不會因此關閉 ⇒ 多次互動窗。
             // 擋掉的是「選單一直沒開起來就每個 tick 重送」；被擋下時照樣回 false

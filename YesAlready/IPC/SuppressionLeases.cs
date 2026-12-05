@@ -153,27 +153,6 @@ internal static class SuppressionLeases
         }
     }
 
-    /// <summary>目前有效的租約把數（診斷用；<b>語意就是 refcount</b>）。</summary>
-    public static int Count
-    {
-        get
-        {
-            if (!anyLeases) return 0;
-
-            List<(bool IsWarning, string Message)>? logs = null;
-            int count;
-
-            lock (Gate)
-            {
-                SweepLocked(ref logs);
-                count = Leases.Count;
-            }
-
-            Flush(logs);
-            return count;
-        }
-    }
-
     /// <summary>
     /// 目前每一把有效租約的診斷快照：租用者名字 ＋ 距離逾時還有多久（毫秒）。
     /// </summary>
