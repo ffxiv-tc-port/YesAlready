@@ -1,5 +1,6 @@
 using Dalamud.Game.Inventory;
 using Dalamud.Plugin.Services;
+using ECommons.LanguageHelpers;
 using ECommons.Throttlers;
 using ECommons.UIHelpers;
 using FFXIVClientStructs.FFXIV.Client.Game;
@@ -68,7 +69,16 @@ internal class SatisfactionSupply : AddonFeature
         {
             if (value != 0)
             {
-                if (reader.WillItemOvercap(agent->Items[index], Log))
+                var overcap = reader.WillItemOvercap(agent->Items[index], Log);
+                if (overcap is null)
+                {
+                    PluginLog.Information($"[SatisfactionSupply] 判斷不出交納道具 #{agent->Items[index].Id} 的報酬會不會超過持有上限" +
+                                          "（背包裡第一疊同道具的收藏價值未達最低檔、找不到這個道具，或貨幣資料還沒準備好），這個視窗不自動交納。");
+                    Svc.Chat.PrintPluginMessage("Could not tell whether this turn-in would exceed the reward cap; auto turn-in is off for this window. Please turn it in manually.".Loc());
+                    Disabled = true;
+                    return;
+                }
+                if (overcap == true)
                 {
                     Svc.Chat.PrintPluginMessage("Further turn in will overcap scrips.");
                     Disabled = true;
@@ -286,14 +296,15 @@ public unsafe class ReaderSatisfactionSupply(AtkUnitBase* UnitBase, int BeginOff
         }
     }
 
-    public bool WillItemOvercap(AgentSatisfactionSupply.ItemInfo item, Action<string> log)
+    /// <returns><see langword="null"/>＝判斷不出來（呼叫端當成不交）；這支在 PostUpdate 每幀呼叫，判不出來不可擲例外。</returns>
+    public bool? WillItemOvercap(AgentSatisfactionSupply.ItemInfo item, Action<string> log)
     {
         // CurrencyManager.Instance() 在 CS 裡是 [StaticAddress(..., isPointer: true)] —— 讀的是「指標的位址」,
         // 遊戲還沒把那個管理器配起來時真的會回 null,解參考就是攔不到的 AVE。
         // 取一次本地指標、判空後重用。
         var currency = CurrencyManager.Instance();
         if (currency == null)
-            throw new Exception("CurrencyManager unavailable; cannot tell whether the reward would overcap");
+            return null;
         if (GetItem(item.Id) is { SpiritbondOrCollectability: var collectability })
         {
             log($"Checking overcap for item #{item.Id} with collectability {collectability}");
@@ -313,7 +324,7 @@ public unsafe class ReaderSatisfactionSupply(AtkUnitBase* UnitBase, int BeginOff
                 return currency->GetItemCountRemaining(item.Reward1Id) < item.Reward1Quantity[0] || currency->GetItemCountRemaining(item.Reward2Id) < item.Reward2Quantity[0];
             }
         }
-        throw new Exception($"Failed to find item [{item.Id}] in inventory");
+        return null;
     }
 
     public List<CollectabilityReward> DoHRewards => Loop<CollectabilityReward>(59, 1, 6);
