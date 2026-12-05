@@ -28,8 +28,8 @@ internal class RetainerTaskResult : AddonFeature
             // 🔴🔴 這兩筆在後續影格才跑,所以絕對不能把 am 捕獲進去(同 RetainerTaskAsk):AddonMaster 的 Addon 在建構的當下就凍結,
             // 捕獲它等於跨幀保存原生指標,視窗被拆掉之後就是攔不到的 AccessViolationException。
             // 正解＝排入佇列時只留「要做什麼」,執行的當下才重新解析視窗。
-            // 📌 重解不會對到別的一扇:上面這支 TryGetAddonMaster 本來就是照型別名稱查 index 1。
-            var chain = new PressChain();
+            // 📌 重解是照型別名稱查 index 1,可能解到下一扇 ⇒ 排入時記位址,每一步比對(同 RetainerTaskAsk)。
+            var chain = new PressChain { Addon = (nint)am.Base };
             Service.TaskManager.Enqueue(() => IsReassignEnabled(chain), nameof(IsReassignEnabled));
             Service.TaskManager.Enqueue(() => Reassign(chain), nameof(Reassign));
         }
@@ -43,14 +43,16 @@ internal class RetainerTaskResult : AddonFeature
     private unsafe bool IsReassignEnabled(PressChain chain)
         => !ChainStillOwned(chain, nameof(IsReassignEnabled))
            || GenericHelpers.TryGetAddonMaster<AddonMaster.RetainerTaskResult>(out var am)
-              && GenericHelpers.IsComponentEnabled(am.ReassignButton);
+              && (!ChainOnSameWindow(chain, (nint)am.Base, nameof(IsReassignEnabled)) || GenericHelpers.IsComponentEnabled(am.ReassignButton));
 
     /// <summary>執行的當下重新解析視窗再按下去;視窗不在就這一發不送。</summary>
-    /// <remarks>維持 <c>Action</c> 型任務(一次性、跑完就算完成)。</remarks>
-    private void Reassign(PressChain chain)
+    /// <remarks>維持 <c>Action</c> 型任務(一次性、跑完就算完成)。同 <see cref="RetainerTaskAsk"/>：換了一扇就放棄，同一扇只按一次。</remarks>
+    private unsafe void Reassign(PressChain chain)
     {
         if (!ChainStillOwned(chain, nameof(Reassign))) return;
-        if (GenericHelpers.TryGetAddonMaster<AddonMaster.RetainerTaskResult>(out var am))
+        if (GenericHelpers.TryGetAddonMaster<AddonMaster.RetainerTaskResult>(out var am)
+            && ChainOnSameWindow(chain, (nint)am.Base, nameof(Reassign))
+            && AddonPressGuard.TryBeginPress("RetainerTaskResult", am.Base))
             am.Reassign();
     }
 }

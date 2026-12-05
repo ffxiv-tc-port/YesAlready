@@ -71,7 +71,7 @@ public abstract class TextMatchingFeature : AddonFeature
         Process(atk);
     }
 
-    private unsafe void Process(AtkUnitBase* atk)
+    private unsafe void Process(AtkUnitBase* atk, bool fromRetry = false)
     {
         var text = GetSetLastSeenText(atk);
         var matchingNode = ShouldProceed(text, atk);
@@ -83,8 +83,16 @@ public abstract class TextMatchingFeature : AddonFeature
             Log(proceeding ? "Proceeding" : "Not proceeding");
         }
 
-        if (matchingNode is not null)
-            Proceed(atk, matchingNode);
+        if (matchingNode is null) return;
+
+        // 重試 tick 訂閱得晚，同一幀排在交易自動確認之後：那邊已按過這一扇就讓開。PostSetup 當幀照舊不查。
+        if (fromRetry && AddonPressGuard.IsAnsweredOrFinalizing(atk))
+        {
+            PluginLog.Information($"[{GetType().Name}] 視窗晚就緒、要按之前發現這一扇已經被按過或正在關閉，這次不按。");
+            return;
+        }
+
+        Proceed(atk, matchingNode);
     }
 
     /// <summary>
@@ -149,7 +157,7 @@ public abstract class TextMatchingFeature : AddonFeature
 
         Log($"Addon became ready after {ReadyRetryFrames - _retryFramesLeft} frame(s)");
         CancelRetry();
-        Process(atk);
+        Process(atk, fromRetry: true);
     }
 
     private static readonly ConditionalWeakTable<string, string> RegexBodies = new();

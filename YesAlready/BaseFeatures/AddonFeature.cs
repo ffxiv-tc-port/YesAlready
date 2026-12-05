@@ -58,6 +58,19 @@ public abstract class AddonFeature : BaseFeature
     protected sealed class PressChain
     {
         public bool Abandoned;
+
+        /// <summary>排入時的視窗位址；只做等值比較，永不解參。</summary>
+        public nint Addon;
+    }
+
+    /// <summary>重新解析到的視窗還是排入時那一扇；換了一扇（舊鏈等到下一扇同名窗）就整串放棄，只在放棄那一刻寫一行 Information。</summary>
+    protected bool ChainOnSameWindow(PressChain chain, nint current, string step)
+    {
+        if (current == chain.Addon) return true;
+
+        chain.Abandoned = true;
+        PluginLog.Information($"[{Key}] 排隊中的步驟（{step}）發現視窗已經換成另一扇：放棄這一串，新視窗由它自己的那一串處理。");
+        return false;
     }
 
     /// <summary>這一串步驟還能不能繼續：閘門一關就整串放棄（之後閘門再開也不續），只在放棄那一刻寫一行 Information。</summary>
