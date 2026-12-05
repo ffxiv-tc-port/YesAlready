@@ -269,14 +269,19 @@ public abstract class TextMatchingFeature : AddonFeature
         if (node is IZoneRestrictedNode { ZoneRestricted: true } zoneNode)
         {
             var territory = Player.Territory;
-            if (GenericHelpers.GetRow<TerritoryType>(territory) is { } row && CurrentZone.PlaceName(row) is { } name)
+            var row = GenericHelpers.GetRow<TerritoryType>(territory);
+            var name = row is { } r ? CurrentZone.PlaceName(r) : null;
+            var nameMatched = name is not null && EntryMatchesText(zoneNode.ZoneText, name, zoneNode.ZoneIsRegex);
+            var codeMatched = !nameMatched
+                              && ZoneTextRules.IsLegacyCodeMatch(zoneNode.ZoneText, zoneNode.ZoneIsRegex, P.TerritoryCodes.GetValueOrDefault(territory));
+            if (!ZoneTextRules.IsRestrictionMet(row is not null, nameMatched, codeMatched))
             {
-                if (!EntryMatchesText(zoneNode.ZoneText, name, zoneNode.ZoneIsRegex)
-                    && !ZoneTextRules.IsLegacyCodeMatch(zoneNode.ZoneText, zoneNode.ZoneIsRegex, P.TerritoryCodes.GetValueOrDefault(territory)))
-                {
-                    Log($"Zone restriction not met: {name} does not match {zoneNode.ZoneText}");
-                    return false;
-                }
+                Log(row is null
+                    ? $"Zone restriction not met: current zone {territory} has no TerritoryType row (title / character select)"
+                    : name is null
+                        ? $"Zone restriction not met: zone {territory} has no place name and its internal code does not match {zoneNode.ZoneText}"
+                        : $"Zone restriction not met: {name} does not match {zoneNode.ZoneText}");
+                return false;
             }
         }
 
