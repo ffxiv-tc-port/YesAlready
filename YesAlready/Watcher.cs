@@ -58,7 +58,13 @@ public class Watcher : IDisposable
 
     private void FrameworkUpdate(IFramework framework)
     {
-        if (!P.Active && !_wasDisableKeyPressed) return;
+        if (!P.Active && !_wasDisableKeyPressed)
+        {
+            // 被壓著時不再讀鍵：清掉強制鍵，否則解除那一幀在下一次讀鍵之前會沿用壓著之前的「按著」。
+            ForcedYesKeyPressed = false;
+            ForcedTalkKeyPressed = false;
+            return;
+        }
         DisableKeyPressed = C.DisableKey != VirtualKey.NO_KEY && Svc.KeyState[C.DisableKey];
 
         if (P.Active && DisableKeyPressed && !_wasDisableKeyPressed)
