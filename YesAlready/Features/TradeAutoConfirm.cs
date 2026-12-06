@@ -292,7 +292,7 @@ internal unsafe class TradeAutoConfirm : BaseFeature
         TradeConfirmVerdict.NotAuthorized => C.TradeWhitelistEnabled
             ? $"不按：限時未開，白名單沒中（{partnerDetail}）"
             : "不按：限時未開，白名單未開",
-        TradeConfirmVerdict.Yielding => $"不按：讓步（插件啟用={pluginActive} 單項暫停={muted} {busyDetail ?? "其他插件不忙"}）",
+        TradeConfirmVerdict.Yielding => $"不按：讓步（插件啟用={pluginActive} 單項暫停或被關掉={muted} {busyDetail ?? "其他插件不忙"}）",
         TradeConfirmVerdict.WouldPress => $"本來會按（依據={basis}），但「實際自動按」關著（紀錄模式）",
         TradeConfirmVerdict.Press => $"按（依據={basis}）",
         _ => verdict.ToString(),

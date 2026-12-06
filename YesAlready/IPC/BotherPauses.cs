@@ -67,8 +67,11 @@ internal static class BotherPauses
     /// </remarks>
     private static readonly ConcurrentDictionary<string, bool> PendingStates = new(StringComparer.Ordinal);
 
-    /// <summary>被 <c>SetBotherEnabled(false)</c> 實際停用的功能鍵（只給診斷顯示；只在 <see cref="Drain"/> 寫）。</summary>
-    private static readonly ConcurrentDictionary<string, byte> DisabledByIpc = new(StringComparer.Ordinal);
+    /// <summary>被 <c>SetBotherEnabled(false)</c> 實際停用的功能鍵 → 那一份實例（診斷顯示與 <see cref="IsMuted"/>；只在 <see cref="Drain"/> 寫）。</summary>
+    private static readonly ConcurrentDictionary<string, BaseFeature> DisabledByIpc = new(StringComparer.Ordinal);
+
+    /// <summary><see cref="DisabledByIpc"/> 非空的不上鎖快路（空字典的 <c>IsEmpty</c> 要拿全部的鎖）；只在 <see cref="Drain"/>／<see cref="ReleaseAll"/> 寫。</summary>
+    private static volatile bool anyDisabledByIpc;
 
     /// <summary>目前有沒有任何暫停、未套用的請求或被其他插件關掉的功能（給 UI 判斷要不要組字串用）。</summary>
     public static bool Any => anyPauses || !PendingStates.IsEmpty || !DisabledByIpc.IsEmpty;
@@ -138,15 +141,18 @@ internal static class BotherPauses
     }
 
     /// <summary>
-    /// 這個 bother 現在<b>應不應該讓開</b>：正在暫停，或有一筆還沒套用的停用請求。
+    /// 這個 bother 現在<b>應不應該讓開</b>：正在暫停、有一筆還沒套用的停用請求，或已被 <c>SetBotherEnabled(false)</c> 關掉且還關著。
     /// </summary>
     /// <remarks>
     /// 🔑 這支就是實際的閘門，掛在 <c>AddonFeature.OnAddonEvent</c>、
     /// <c>TextMatchingFeature.OnRetryTick</c>、<c>CustomAddonCallbacks.AddonSetup</c> 與 <c>AddonFeature.GateOpen</c>（事件之後才跑的步驟）上。
-    /// 每個 addon 事件都會走到，所以常態（沒有任何暫停也沒有待套用請求）是兩個欄位讀取。
+    /// 每個 addon 事件都會走到，所以常態（沒有任何暫停、待套用請求或被關掉的功能）是三個欄位讀取。
     /// </remarks>
     public static bool IsMuted(string key)
     {
+        if (anyDisabledByIpc && DisabledByIpc.TryGetValue(key, out var turnedOff) && !turnedOff.Enabled)
+            return true;
+
         if (!anyPauses)
             return !PendingStates.IsEmpty && PendingStates.TryGetValue(key, out var pending) && !pending;
 
@@ -269,6 +275,7 @@ internal static class BotherPauses
         }
 
         PendingStates.Clear();
+        anyDisabledByIpc = false;
         DisabledByIpc.Clear();
 
         string[] keys;
@@ -307,11 +314,14 @@ internal static class BotherPauses
                 var changed = feature.TrySetEnabled(state);
                 if (!state && changed)
                 {
-                    DisabledByIpc[key] = 0;
+                    // 要在移除待套用請求之前登記：IsMuted 從「請求」接到「已關掉」中間不能斷。
+                    DisabledByIpc[key] = feature;
+                    anyDisabledByIpc = true;
                     PluginLog.Information($"[BotherEnabled] 「{key}」已被其他插件停用。");
                 }
                 else if (state && (DisabledByIpc.TryRemove(key, out _) || changed))
                 {
+                    anyDisabledByIpc = !DisabledByIpc.IsEmpty;
                     PluginLog.Information($"[BotherEnabled] 「{key}」已被其他插件重新啟用。");
                 }
             }
