@@ -204,6 +204,38 @@ internal static class BotherPauses
         return result;
     }
 
+    /// <summary>目前每一筆沒到期的暫停（功能名稱、絕對到期時刻；卸載前交給 <see cref="ReloadCarryOver"/>）。</summary>
+    internal static (string Key, long Until)[] ExportLive()
+    {
+        if (!anyPauses) return [];
+
+        List<string>? logs = null;
+        (string, long)[] result;
+
+        lock (Gate)
+        {
+            SweepLocked(ref logs);
+            result = [.. PausedUntil.Select(x => (x.Key, x.Value))];
+        }
+
+        Flush(logs);
+        return result;
+    }
+
+    /// <summary>還原上一次載入交接過來的暫停（載入時、IPC 註冊之前）；同一個功能取較晚的到期時刻。</summary>
+    internal static void Import(IReadOnlyList<(string Key, long Until)> pauses)
+    {
+        if (pauses.Count == 0) return;
+
+        lock (Gate)
+        {
+            foreach (var (key, until) in pauses)
+                if (!PausedUntil.TryGetValue(key, out var existing) || existing < until)
+                    PausedUntil[key] = until;
+            anyPauses = PausedUntil.Count != 0;
+        }
+    }
+
     #endregion
 
     #region 待套用的啟用／停用請求
@@ -263,8 +295,8 @@ internal static class BotherPauses
 
     /// <summary>把所有暫停與待套用請求丟掉（外掛卸載）。</summary>
     /// <remarks>
-    /// 🔴 這是<b>行程內的靜態狀態</b>：外掛被停用／重載時一定要清掉，否則重載之後
-    /// 舊的暫停還壓著，而當初要求它的呼叫端早就不知道有這回事了。
+    /// 未到期的暫停在這之前已由 <see cref="ReloadCarryOver.Stash"/> 交給下一次載入（呼叫端還在、還會續約或等它到期）；
+    /// 待套用請求與被 IPC 關掉的紀錄刻意不交接（<c>SetBotherEnabled</c> 的契約是「直到重新開啟或重新載入」）。
     /// </remarks>
     public static void ReleaseAll(string reason)
     {

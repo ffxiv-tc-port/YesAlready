@@ -326,6 +326,38 @@ internal static class SuppressionLeases
         PluginLog.Information($"[SuppressionLease] 舊端點 PausePlugin 取得匿名壓制租約（{duration} 毫秒）。");
     }
 
+    /// <summary>目前每一把沒到期的租約（卸載前交給 <see cref="ReloadCarryOver"/>）。</summary>
+    internal static LeaseRecord[] ExportLive()
+    {
+        List<(bool IsWarning, string Message)>? logs = null;
+        LeaseRecord[] result;
+
+        lock (Gate)
+        {
+            SweepLocked(ref logs);
+            result = Leases.Values.Select(l => new LeaseRecord(l.Id, l.Owner, l.ExpiresAt, l.DurationMs, l.Id == legacyPauseLease)).ToArray();
+        }
+
+        Flush(logs);
+        return result;
+    }
+
+    /// <summary>還原上一次載入交接過來的租約（載入時、IPC 註冊之前）；憑證不變，持有者照舊續約／交回。</summary>
+    internal static void Import(IReadOnlyList<LeaseRecord> leases)
+    {
+        if (leases.Count == 0) return;
+
+        lock (Gate)
+        {
+            foreach (var l in leases)
+            {
+                Leases[l.Id] = new Lease(l.Id, l.Owner, l.ExpiresAt) { DurationMs = l.DurationMs };
+                if (l.Legacy) legacyPauseLease = l.Id;
+            }
+            anyLeases = Leases.Count != 0;
+        }
+    }
+
     /// <summary>把所有租約丟掉（設定視窗的「強制解除鎖定」、外掛卸載）。</summary>
     public static void ReleaseAll(string reason)
     {

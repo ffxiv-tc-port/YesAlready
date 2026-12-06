@@ -94,15 +94,31 @@ public class BlockListHandler : IDisposable
         foreach (var name in existing)
             tracked[name] = new Entry { FirstSeen = now };
 
+        // 上一次載入認定的自補型標記：只收仍在清單上、持有者此刻已載入的（維持「自補型必定曾對上已載入插件」，
+        // 否則持有者不在時存活檢查清不掉它）；收不到的回到一般的時間逾時。
+        var carried = ReloadCarryOver.TakeSelfRenewing();
+        var restored = 0;
+        if (carried.Length != 0 && TryGetLoadedPluginNames() is { } loaded)
+            foreach (var name in carried)
+                if (tracked.TryGetValue(name, out var entry) && loaded.Contains(name) && selfRenewing.Add(name))
+                {
+                    entry.OwnerSeenLoaded = true;
+                    restored++;
+                }
+
         if (existing.Length != 0)
             PluginLog.Information($"[BlockList] 載入時阻擋清單裡已經有 {existing.Length} 筆：{string.Join("、", existing)}。" +
                                   "這些是別的插件在本插件載入前掛上的，刻意保留（清掉會在對方序列中途讓 YesAlready 醒過來）；" +
-                                  "持有者若已經不在，看門狗會在一秒內移除。");
+                                  "持有者若已經不在，看門狗會在一秒內移除。" +
+                                  (carried.Length == 0 ? "" : $"沿用上一次載入的自補型標記 {restored}／{carried.Length} 個。"));
 
         Svc.Framework.Update += OnFrameworkUpdate;
     }
 
     public void Dispose() => Svc.Framework.Update -= OnFrameworkUpdate;
+
+    /// <summary>目前認定為自補型的名字（卸載前交給 <see cref="ReloadCarryOver"/>；主執行緒）。</summary>
+    internal string[] SelfRenewingNames() => [.. selfRenewing];
 
     /// <summary>
     /// 目前每一筆阻擋登記的診斷快照：名字 ＋ 距離自動移除還有多久（毫秒）。

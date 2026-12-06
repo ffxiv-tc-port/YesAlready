@@ -123,6 +123,9 @@ public class YesAlready : IDalamudPlugin
         C = Svc.PluginInterface.GetPluginConfig() as Configuration ?? new Configuration();
         C.Migrate();
 
+        // 要在 IPC 註冊（下一行）之前：理由見 ReloadCarryOver。
+        ReloadCarryOver.Restore();
+
         SingletonServiceManager.Initialize(typeof(Service));
 
         // Service.TaskManager 由 SingletonServiceManager 反射建出來（本外掛沒有自己 new 的地方），
@@ -297,10 +300,10 @@ public class YesAlready : IDalamudPlugin
         Svc.PluginInterface.UiBuilder.OpenMainUi -= EzConfigGui.Toggle;
         // 先關 IPC 入口：之後丟租約／暫停時不會再有人從外面加進來，ECommonsMain.Dispose 清 Service.* 時也沒人查得到。
         Service.IPC?.Unregister();
-        // 租約是行程內的靜態狀態：外掛被停用／重載時一定要丟掉，否則重新載入之後
-        // 舊的租約還壓著，而它的租用者早就沒有那把 Guid 可以交回了。
-        SuppressionLeases.ReleaseAll("YesAlready 卸載");
-        BotherPauses.ReleaseAll("YesAlready 卸載");
+        // 租約與暫停是這一份組件的靜態狀態：未到期的先交給下一次載入（同一場遊戲內重新載入才會還原），再丟掉這一份。
+        ReloadCarryOver.Stash();
+        SuppressionLeases.ReleaseAll("YesAlready 卸載；未到期的已交給下一次載入");
+        BotherPauses.ReleaseAll("YesAlready 卸載；未到期的已交給下一次載入");
         AddonPressGuard.ForceTeardown();
         ECommonsMain.Dispose();
     }
