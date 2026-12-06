@@ -267,7 +267,8 @@ public abstract class TextMatchingFeature : AddonFeature
         catch { }
     }
 
-    protected bool CheckRestrictions(ITextNode node)
+    /// <param name="dialogText">「是條件式」從這段文字抽數字；沒給（清單類視窗）時條件式規則一律不成立。</param>
+    protected bool CheckRestrictions(ITextNode node, string? dialogText = null)
     {
         if (node is IZoneRestrictedNode { ZoneRestricted: true } zoneNode)
         {
@@ -318,25 +319,15 @@ public abstract class TextMatchingFeature : AddonFeature
 
         if (node is INumberRestrictedNode { IsConditional: true } numberNode)
         {
-            if (numberNode.ConditionalNumberRegex?.IsMatch(node.Name) ?? false)
+            if (ConditionalNumberRules.Extract(numberNode.ConditionalNumberRegex, dialogText) is not { } value)
             {
-                PluginLog.Debug("AddonSelectYesNo: Is conditional matches");
-                if (numberNode.ConditionalNumberRegex?.Match(node.Name) is { Success: true, Value: var result } && int.TryParse(result, out var value))
-                {
-                    PluginLog.Debug($"AddonSelectYesNo: Is conditional - {value}");
-                    return numberNode.ComparisonType switch
-                    {
-                        ComparisonType.LessThan => value < numberNode.ConditionalNumber,
-                        ComparisonType.GreaterThan => value > numberNode.ConditionalNumber,
-                        ComparisonType.LessThanOrEqual => value <= numberNode.ConditionalNumber,
-                        ComparisonType.GreaterThanOrEqual => value >= numberNode.ConditionalNumber,
-                        ComparisonType.Equal => value == numberNode.ConditionalNumber,
-                        _ => throw new Exception("Uncaught enum"),
-                    };
-                }
+                Log($"Conditional not met on {node.Name}: no number matching {numberNode.ConditionalNumberTemplate} in the dialog text");
+                return false;
             }
 
-            return false;
+            var met = ConditionalNumberRules.Compare(value, numberNode.ComparisonType, numberNode.ConditionalNumber);
+            Log($"Conditional on {node.Name}: dialog number {value} {numberNode.ComparisonType} {numberNode.ConditionalNumber} => {met}");
+            return met;
         }
 
         return true;

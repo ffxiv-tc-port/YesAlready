@@ -102,7 +102,7 @@ internal class SelectYesno : TextMatchingFeature
             if (!node.Enabled || string.IsNullOrEmpty(node.Text))
                 continue;
 
-            if (!CheckRestrictions(node))
+            if (!CheckRestrictions(node, text))
                 continue;
 
             if (EntryMatchesText(node.Text, text, node.IsTextRegex))

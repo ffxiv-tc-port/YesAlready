@@ -275,7 +275,7 @@ public class YesNo
             C.Save();
         }
 
-        ImGui.Text("Currently only supports number extraction".Loc());
+        ImGui.TextWrapped("The number is taken from the dialog text: the template's first capture group if it has one, otherwise the whole match. An empty template never matches.".Loc());
 
         var conditionalText = textNode.ConditionalNumberTemplate;
         if (ImGui.InputText($"##{textNode.Name}-conditionalText", ref conditionalText, 10_000, ImGuiInputTextFlags.AutoSelectAll | ImGuiInputTextFlags.EnterReturnsTrue))
