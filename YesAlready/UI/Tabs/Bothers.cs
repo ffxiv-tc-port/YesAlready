@@ -143,7 +143,7 @@ public static class Bothers
 
     private static void DrawFilterInput()
     {
-        ImGui.SetNextItemWidth(250 * ImGuiHelpers.GlobalScale);
+        ImGui.SetNextItemWidth(250f.Scale());
         if (ImGui.InputTextWithHint("##BothersFilter", "Search...".Loc(), filterBuf))
         {
             var len = Array.IndexOf(filterBuf, (byte)0);
@@ -299,7 +299,7 @@ public static class Bothers
 
             var disableHotkeyIndex = Array.IndexOf(hotkeyValues, C.DisableKey);
 
-            ImGui.SetNextItemWidth(85);
+            ImGui.SetNextItemWidth(85f.Scale());
             if (ImGui.Combo(E.DisableHotkey.Label.Loc(), ref disableHotkeyIndex, hotkeyChoices, hotkeyChoices.Length))
             {
                 C.DisableKey = hotkeyValues[disableHotkeyIndex];
@@ -317,7 +317,7 @@ public static class Bothers
 
             var forcedYesHotkeyIndex = Array.IndexOf(hotkeyValues, C.ForcedYesKey);
 
-            ImGui.SetNextItemWidth(85);
+            ImGui.SetNextItemWidth(85f.Scale());
             if (ImGui.Combo(E.ForcedYesHotkey.Label.Loc(), ref forcedYesHotkeyIndex, hotkeyChoices, hotkeyChoices.Length))
             {
                 C.ForcedYesKey = hotkeyValues[forcedYesHotkeyIndex];
@@ -335,7 +335,7 @@ public static class Bothers
             if (C.SeparateForcedKeys)
             {
                 var forcedTalkHotkeyIndex = Array.IndexOf(hotkeyValues, C.ForcedTalkKey);
-                ImGui.SetNextItemWidth(85);
+                ImGui.SetNextItemWidth(85f.Scale());
                 if (ImGui.Combo(E.ForcedTalkHotkey.Label.Loc(), ref forcedTalkHotkeyIndex, hotkeyChoices, hotkeyChoices.Length))
                 {
                     C.ForcedTalkKey = hotkeyValues[forcedTalkHotkeyIndex];
@@ -632,7 +632,7 @@ public static class Bothers
                     if (!randomMode)
                     {
                         var fixedNumber = C.LotteryWeeklyFixedNumber;
-                        ImGui.SetNextItemWidth(100);
+                        ImGui.SetNextItemWidth(100f.Scale());
                         if (ImGui.InputInt("Number (0-9999)".Loc(), ref fixedNumber))
                         {
                             C.LotteryWeeklyFixedNumber = Math.Clamp(fixedNumber, 0, 9999);
@@ -922,7 +922,7 @@ public static class Bothers
         DrawDesc("Off = log mode: nothing is pressed, the log only says it would have.", alwaysShow: true);
 
         var settleMs = C.TradeOfferSettleMs;
-        ImGui.SetNextItemWidth(200);
+        ImGui.SetNextItemWidth(200f.Scale());
         if (ImGui.SliderInt("Offer delay (ms)".Loc(), ref settleMs, 0, TradeConfirmRules.MaxOfferSettleMs))
         {
             C.TradeOfferSettleMs = Math.Clamp(settleMs, 0, TradeConfirmRules.MaxOfferSettleMs);
@@ -938,7 +938,7 @@ public static class Bothers
             ImGui.TextUnformatted("Running: ?? min left".Loc(TradeConfirmRules.MinutesCeil(remaining)));
         else
             ImGui.TextDisabled("Not running".Loc());
-        ImGui.SetNextItemWidth(100);
+        ImGui.SetNextItemWidth(100f.Scale());
         if (ImGui.InputInt("Minutes".Loc() + "##TradeTimedMinutes", ref tradeTimedMinutes))
             tradeTimedMinutes = TradeConfirmRules.ClampMinutes(tradeTimedMinutes);
         ImGui.SameLine();

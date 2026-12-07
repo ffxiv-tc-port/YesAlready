@@ -2,6 +2,7 @@ using Dalamud.Interface;
 using Dalamud.Interface.Components;
 using Dalamud.Interface.Utility.Raii;
 using ECommons.GameHelpers;
+using ECommons.ImGuiMethods;
 using ECommons.LanguageHelpers;
 using ECommons.SimpleGui;
 using Dalamud.Bindings.ImGui;
@@ -182,7 +183,7 @@ public class YesNo
             C.Save();
         }
 
-        ImGui.SameLine(100f);
+        ImGui.SameLine(100f.Scale());
         var isYes = textNode.IsYes;
         var title = isYes ? "Click Yes".Loc() : "Click No".Loc();
         if (ImGui.Button(title))

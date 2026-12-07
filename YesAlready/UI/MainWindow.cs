@@ -1,9 +1,11 @@
 using Dalamud.Game.Text;
 using Dalamud.Interface;
 using Dalamud.Interface.Colors;
+using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
 using Dalamud.Interface.Windowing;
 using ECommons.GameHelpers;
+using ECommons.ImGuiMethods;
 using ECommons.LanguageHelpers;
 using ECommons.Reflection;
 using Dalamud.Bindings.ImGui;
@@ -19,7 +21,6 @@ internal class MainWindow : Window
 {
     public MainWindow() : base($"{Name} {P.GetType().Assembly.GetName().Version}###{Name}")
     {
-        Size = new Vector2(525, 600);
         SizeCondition = ImGuiCond.FirstUseEver;
     }
 
@@ -47,6 +48,8 @@ internal class MainWindow : Window
     public override void PreDraw()
     {
         base.PreDraw();
+        // Window 套用 Size 時會再乘 GlobalScale，這裡先除掉，只留字級比。
+        Size = new Vector2(525, 600).Scale() / ImGuiHelpers.GlobalScale;
         ImGui.PushStyleColor(ImGuiCol.ResizeGrip, 0);
     }
 

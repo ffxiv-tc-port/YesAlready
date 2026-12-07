@@ -1,5 +1,7 @@
+using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
 using Dalamud.Interface.Windowing;
+using ECommons.ImGuiMethods;
 using ECommons.LanguageHelpers;
 using Dalamud.Bindings.ImGui;
 using System.Linq;
@@ -13,8 +15,14 @@ internal class ZoneListWindow : Window
     private bool sortZoneByName = false;
     public ZoneListWindow() : base(Title)
     {
-        Size = new Vector2(525, 600);
         SizeCondition = ImGuiCond.FirstUseEver;
+    }
+
+    public override void PreDraw()
+    {
+        base.PreDraw();
+        // Window 套用 Size 時會再乘 GlobalScale，這裡先除掉，只留字級比。
+        Size = new Vector2(525, 600).Scale() / ImGuiHelpers.GlobalScale;
     }
 
     public override void Draw()
