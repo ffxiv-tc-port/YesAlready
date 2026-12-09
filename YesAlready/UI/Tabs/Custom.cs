@@ -44,8 +44,7 @@ public static class Custom
         sb.AppendLine("   " + "Effect: When opening the Character addon, it will instantly be closed. Probably not useful.".Loc());
 
         ImGui.SameLine();
-        ImGuiX.IconButton(FontAwesomeIcon.QuestionCircle, sb.ToString());
-        if (ImGui.IsItemHovered()) ImGui.SetTooltip(sb.ToString());
+        if (TcUi.InfoMarker(sameLine: false)) TcUi.Tooltip(sb.ToString());
     }
 
     public static void DrawPopup(CustomEntryNode node, Vector2 spacing)

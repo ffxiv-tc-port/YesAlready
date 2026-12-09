@@ -60,8 +60,7 @@ public static class Ok
         sb.AppendLine("  - SelectOk");
 
         ImGui.SameLine();
-        ImGuiX.IconButton(FontAwesomeIcon.QuestionCircle, sb.ToString());
-        if (ImGui.IsItemHovered()) ImGui.SetTooltip(sb.ToString());
+        if (TcUi.InfoMarker(sameLine: false)) TcUi.Tooltip(sb.ToString());
 
         ImGui.PopStyleVar(); // ItemSpacing
     }

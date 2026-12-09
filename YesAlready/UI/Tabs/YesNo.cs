@@ -73,8 +73,7 @@ public class YesNo
         sb.AppendLine("  - SelectYesNo");
 
         ImGui.SameLine();
-        ImGuiX.IconButton(FontAwesomeIcon.QuestionCircle, sb.ToString());
-        if (ImGui.IsItemHovered()) ImGui.SetTooltip(sb.ToString());
+        if (TcUi.InfoMarker(sameLine: false)) TcUi.Tooltip(sb.ToString());
 
         ImGui.SameLine();
         if (ImGuiComponents.IconButton(FontAwesomeIcon.EllipsisH))
@@ -276,7 +275,7 @@ public class YesNo
             C.Save();
         }
 
-        ImGui.TextWrapped("The number is taken from the dialog text: the template's first capture group if it has one, otherwise the whole match. An empty template never matches.".Loc());
+        ImGuiComponents.HelpMarker("The number is taken from the dialog text: the template's first capture group if it has one, otherwise the whole match. An empty template never matches.".Loc());
 
         var conditionalText = textNode.ConditionalNumberTemplate;
         if (ImGui.InputText($"##{textNode.Name}-conditionalText", ref conditionalText, 10_000, ImGuiInputTextFlags.AutoSelectAll | ImGuiInputTextFlags.EnterReturnsTrue))

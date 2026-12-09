@@ -183,7 +183,7 @@ public static class Bothers
 
     private static void DrawDesc(Entry e) => DrawDesc(e.Desc, e.AlwaysShow);
 
-    /// <summary>畫選項底下的說明：平常在上一個元件同一行收成「(?)」，滑鼠移上看全文、點一下展開。</summary>
+    /// <summary>畫選項底下的說明：平常在上一個元件同一行收成說明圖示，滑鼠移上看全文、點一下展開。</summary>
     /// <param name="desc">英文原文（loc 鍵）。</param>
     /// <param name="alwaysShow">含警示的說明照舊常駐、不收合。</param>
     /// <remarks>勾「顯示全部說明」或搜尋字命中說明本身時，畫法與收合功能加入前完全相同。</remarks>
@@ -198,13 +198,8 @@ public static class Bothers
         }
 
         var open = expandedDescs.Contains(desc);
-        ImGui.SameLine();
-        ImGui.TextDisabled("(?)");
-        if (ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))
-        {
-            if (!open) DescTooltip(text);
-            ImGui.SetMouseCursor(ImGuiMouseCursor.Hand);
-        }
+        if (TcUi.InfoMarker(clickable: true) && !open)
+            TcUi.Tooltip(text);
         if (ImGui.IsItemClicked())
         {
             if (open) expandedDescs.Remove(desc);
@@ -213,18 +208,6 @@ public static class Bothers
         }
         if (open)
             ImGuiX.IndentedTextColored(text);
-    }
-
-    /// <summary>有寬度上限的說明 tooltip；停用區段裡也要全亮，所以先把 Alpha 推回 1。</summary>
-    private static void DescTooltip(string text)
-    {
-        ImGui.PushStyleVar(ImGuiStyleVar.Alpha, 1f);
-        ImGui.BeginTooltip();
-        ImGui.PushTextWrapPos(ImGui.GetFontSize() * 420f / 16f);
-        ImGui.TextUnformatted(text);
-        ImGui.PopTextWrapPos();
-        ImGui.EndTooltip();
-        ImGui.PopStyleVar();
     }
 
     private static void DrawShowAllToggle()

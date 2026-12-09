@@ -62,7 +62,7 @@ public static class Talk
         sb.AppendLine("  - Talk");
 
         ImGui.SameLine();
-        ImGuiX.IconButton(FontAwesomeIcon.QuestionCircle, sb.ToString());
+        if (TcUi.InfoMarker(sameLine: false)) TcUi.Tooltip(sb.ToString());
 
         ImGui.PopStyleVar(); // ItemSpacing
     }

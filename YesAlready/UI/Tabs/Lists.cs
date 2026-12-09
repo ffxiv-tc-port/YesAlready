@@ -56,7 +56,7 @@ public static class Lists
         sb.AppendLine("  - SelectIconString");
 
         ImGui.SameLine();
-        ImGuiX.IconButton(FontAwesomeIcon.QuestionCircle, sb.ToString());
+        if (TcUi.InfoMarker(sameLine: false)) TcUi.Tooltip(sb.ToString());
 
         ImGui.PopStyleVar(); // ItemSpacing
     }
