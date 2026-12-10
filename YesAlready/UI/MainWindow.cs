@@ -465,7 +465,10 @@ internal class MainWindow : Window
         if (node == YesNoRootFolder || node == ListRootFolder || node == TalkRootFolder)
             return;
 
-        if (ImGui.BeginDragDropSource())
+        // 其餘根資料夾的「前一個元件」是分頁頂端的說明圖示（沒有 ID），對它開拖曳來源會觸發 ImGui 斷言。
+        // 這三個根只擋拖曳來源、保留放置目標（拖到說明圖示上＝移回根層，既有行為）。
+        var isRoot = node == OkRootFolder || node == NumericsRootFolder || node == C.CustomRootFolder;
+        if (!isRoot && ImGui.BeginDragDropSource())
         {
             DraggedNode = node;
 
