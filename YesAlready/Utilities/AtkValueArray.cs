@@ -67,8 +67,8 @@ internal unsafe class AtkValueArray : IDisposable
                 break;
             case string stringValue:
                 var stringBytes = Encoding.UTF8.GetBytes(stringValue + '\0');
-                var stringAlloc = Marshal.AllocHGlobal(stringBytes.Length + 1);
-                Marshal.Copy(stringBytes, 0, stringAlloc, stringBytes.Length + 1);
+                var stringAlloc = Marshal.AllocHGlobal(stringBytes.Length);
+                Marshal.Copy(stringBytes, 0, stringAlloc, stringBytes.Length);
 
                 Pointer[index].Type = ValueType.String;
                 Pointer[index].String = (byte*)stringAlloc;

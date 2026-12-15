@@ -9,3 +9,4 @@ global using FFXIVClientStructs.FFXIV.Component.GUI;
 global using YesAlready.BaseFeatures;
 global using YesAlready.Utils;
 global using static YesAlready.YesAlready;
+global using TcUiKit;

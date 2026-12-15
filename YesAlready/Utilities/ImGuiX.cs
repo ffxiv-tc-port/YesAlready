@@ -2,6 +2,7 @@ using Dalamud.Interface;
 using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
 using Dalamud.Bindings.ImGui;
+using ECommons.ImGuiMethods;
 using System.Numerics;
 
 namespace YesAlready.Utils;
@@ -12,7 +13,7 @@ internal static class ImGuiX
 
     public static void IndentedTextColored(string text, Vector4 color = default, bool wrapped = true)
     {
-        var width = 27f * ImGuiHelpers.GlobalScale;
+        var width = 27f.Scale();
         color = color == default ? shadedColor : color;
         using var indent = ImRaii.PushIndent(width);
         using var colour = ImRaii.PushColor(ImGuiCol.Text, color);
@@ -22,7 +23,7 @@ internal static class ImGuiX
             ImGui.TextUnformatted(text);
     }
 
-    public static bool IconButton(FontAwesomeIcon icon) => IconButton(icon);
+    public static bool IconButton(FontAwesomeIcon icon) => IconButton(icon, null!);
 
     public static bool IconButton(FontAwesomeIcon icon, string tooltip, int width = -1, string id = "")
     {
